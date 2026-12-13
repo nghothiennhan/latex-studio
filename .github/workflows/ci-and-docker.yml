@@ -1,0 +1,88 @@
+name: CI & Docker TeX Live Backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  backend-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci || npm install
+      - name: Run unit & security tests
+        working-directory: backend
+        run: npm test
+
+  frontend-typecheck-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci || npm install
+      - name: Typecheck & build frontend
+        working-directory: frontend
+        run: npm run build
+
+  docker-e2e-and-publish:
+    needs: [backend-unit-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend deps for E2E test script
+        working-directory: backend
+        run: npm ci || npm install
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker TeX Live backend image (load locally for E2E)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          load: true
+          tags: latex-studio-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run real Docker E2E multi-file LaTeX & security tests
+        run: |
+          docker run -d --name latex-ci --rm -p 7860:7860 latex-studio-backend:ci
+          trap "docker logs latex-ci || true; docker stop latex-ci || true" EXIT
+          node scripts/e2e-docker-test.mjs
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish verified Docker image to GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/latex-studio-backend:latest"
+          docker tag latex-studio-backend:ci "$IMAGE"
+          docker push "$IMAGE"

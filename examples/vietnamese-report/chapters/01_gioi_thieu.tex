@@ -1,0 +1,11 @@
+\section{Giới thiệu cấu trúc nhiều file}
+
+Dự án này minh họa cách tổ chức tài liệu LaTeX chuyên nghiệp theo cấu trúc nhiều thư mục:
+\begin{itemize}
+  \item \texttt{main.tex}: File gốc điều phối toàn bộ tài liệu.
+  \item \texttt{styles/preamble.tex}: Chứa cấu hình font tiếng Việt, gói lệnh và định dạng chung.
+  \item \texttt{chapters/*.tex}: Tách riêng từng chương để dễ bảo trì và cộng tác.
+  \item \texttt{references.bib}: Cơ sở dữ liệu tài liệu tham khảo chuẩn BibTeX~\cite{knuth1984,lamport1994}.
+\end{itemize}
+
+Với trình biên dịch \textbf{XeLaTeX} và \texttt{latexmk}, hệ thống tự động chạy nhiều lượt để đồng bộ mục lục, tham chiếu chéo và danh mục tài liệu tham khảo.

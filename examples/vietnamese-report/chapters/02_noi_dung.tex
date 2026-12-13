@@ -1,0 +1,38 @@
+\section{Công thức toán học, bảng biểu và đồ họa TikZ}
+
+\begin{dinhly}[Định lý tích phân Gauss]
+Với mọi hàm số khả tích và trường vector khả vi liên tục $\mathbf{F}$ trên miền đóng $\Omega \subset \mathbb{R}^3$ có biên trơn từng khúc $\partial \Omega$:
+\[
+  \iiint_{\Omega} (\nabla \cdot \mathbf{F})\,\mathrm{d}V = \iint_{\partial \Omega} (\mathbf{F} \cdot \mathbf{n})\,\mathrm{d}S.
+\]
+\end{dinhly}
+
+\subsection{Bảng so sánh trình biên dịch}
+
+\begin{table}[h]
+\centering
+\caption{Các trình biên dịch được hỗ trợ trên LaTeX Studio}
+\begin{tabular}{lll}
+\toprule
+\textbf{Trình biên dịch} & \textbf{Hỗ trợ Unicode/Tiếng Việt} & \textbf{Phù hợp nhất cho} \\
+\midrule
+XeLaTeX & Rất tốt (font hệ thống \texttt{fontspec}) & Luận văn, đề thi, báo cáo tiếng Việt \\
+LuaLaTeX & Rất tốt + nhúng Lua script & Đồ họa TikZ nâng cao, tài liệu lớn \\
+pdfLaTeX & Qua gói \texttt{vietnam}/\texttt{utf8} & Bài báo IEEE, Springer, arXiv \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Minh họa đồ họa TikZ}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  \draw[->, thick, gray] (-0.4,0) -- (4.8,0) node[right, black] {$x$};
+  \draw[->, thick, gray] (0,-0.4) -- (0,2.8) node[above, black] {$y$};
+  \draw[domain=0.2:4.2, smooth, variable=\x, teal!75!black, very thick]
+    plot ({\x}, {1.1*sin(deg(\x*1.1)) + 1.3});
+  \fill[teal!75!black] (1.43, 2.4) circle (2pt) node[above right] {Cực đại};
+\end{tikzpicture}
+\caption{Đồ thị hàm số vẽ trực tiếp bằng gói \texttt{tikz}.}
+\end{figure}

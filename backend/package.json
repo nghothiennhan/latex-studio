@@ -1,0 +1,23 @@
+{
+  "name": "latex-studio-backend",
+  "version": "1.0.0",
+  "description": "Secure multi-file LaTeX compilation backend supporting XeLaTeX, LuaLaTeX, and pdfLaTeX",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jszip": "^3.10.1",
+    "multer": "^1.4.5-lts.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

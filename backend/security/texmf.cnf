@@ -1,0 +1,11 @@
+# Hardened TeX Live configuration for LaTeX Studio
+# Strictly disables shell execution and arbitrary filesystem reads/writes
+shell_escape = f
+shell_escape_commands =
+openout_any = p
+openin_any = p
+
+# Prevent log line-wrapping so error file:line parsing stays accurate
+max_print_line = 1000
+error_line = 254
+half_error_line = 238

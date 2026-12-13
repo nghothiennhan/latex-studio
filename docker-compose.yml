@@ -1,0 +1,27 @@
+services:
+  latex-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: latex-studio-backend:local
+    container_name: latex-studio-backend
+    ports:
+      - "7860:7860"
+    environment:
+      PORT: "7860"
+      ALLOWED_ORIGINS: "*"
+      COMPILE_TIMEOUT_MS: "60000"
+      MAX_CONCURRENT_COMPILES: "4"
+      MAX_FILES: "200"
+      MAX_TOTAL_BYTES: "31457280"
+      # Bỏ comment dòng dưới nếu muốn bảo vệ API bằng khóa riêng:
+      # API_KEY: "your-secret-api-key"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g
+    mem_limit: 2g
+    cpus: 2.0
