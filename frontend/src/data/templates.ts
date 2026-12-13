@@ -36,7 +36,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
 
 \\input{styles/preamble.tex}
 
-\\title{\\textbf{Báo cáo Nghiên cứu Mẫu Nhiều File}\\\\[4pt]\\large Soạn thảo & biên dịch trên LaTeX Studio}
+\\title{\\textbf{Báo cáo Nghiên cứu Mẫu Nhiều File}\\\\[4pt]\\large Soạn thảo \\& biên dịch trên LaTeX Studio}
 \\author{Nhóm tác giả LaTeX Studio}
 \\date{\\today}
 

@@ -34,7 +34,14 @@ export async function loadAllProjects(): Promise<Project[]> {
       const store = tx.objectStore(STORE_PROJECTS);
       const req = store.getAll();
       req.onsuccess = () => {
-        const items = (req.result as Project[]) || [];
+        const items = ((req.result as Project[]) || []).map((proj) => ({
+          ...proj,
+          files: proj.files.map((f) =>
+            f.path === 'main.tex' && f.encoding === 'utf8' && f.content.includes('Soạn thảo & biên dịch trên LaTeX Studio')
+              ? { ...f, content: f.content.replace('Soạn thảo & biên dịch trên LaTeX Studio', 'Soạn thảo \\& biên dịch trên LaTeX Studio') }
+              : f,
+          ),
+        }));
         items.sort((a, b) => b.updatedAt - a.updatedAt);
         resolve(items);
       };
