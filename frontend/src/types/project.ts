@@ -1,4 +1,5 @@
 export type Engine = 'xelatex' | 'lualatex' | 'pdflatex';
+export type CompileMode = 'docker' | 'github-actions';
 
 export interface ProjectFile {
   path: string;
@@ -71,6 +72,10 @@ export interface TreeNode {
 }
 
 export interface BackendSettings {
+  mode: CompileMode;
   apiUrl: string;
   apiKey: string;
+  githubOwner: string;
+  githubRepo: string;
+  githubToken: string;
 }

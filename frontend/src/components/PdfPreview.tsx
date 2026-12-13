@@ -19,6 +19,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 interface PdfPreviewProps {
   pdfBase64: string | null;
   isCompiling: boolean;
+  compileStatusText: string;
   compileError: string | null;
   partialPdf?: boolean;
   projectName: string;
@@ -30,6 +31,7 @@ interface PdfPreviewProps {
 export const PdfPreview: React.FC<PdfPreviewProps> = ({
   pdfBase64,
   isCompiling,
+  compileStatusText,
   compileError,
   partialPdf,
   projectName,
@@ -211,8 +213,8 @@ export const PdfPreview: React.FC<PdfPreviewProps> = ({
       <div className="pdf-canvas-scroll">
         {isCompiling && (
           <div className="pdf-overlay">
-            <Loader2 size={28} className="spin" />
-            <span>Đang biên dịch dự án nhiều file trên TeX Live...</span>
+            <Loader2 size={24} className="spin" />
+            <span>{compileStatusText || 'Đang biên dịch dự án nhiều file trên TeX Live...'}</span>
           </div>
         )}
 

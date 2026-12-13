@@ -8,6 +8,10 @@ const KEY_BACKEND = 'latex-studio:backend-settings';
 const KEY_THEME = 'latex-studio:theme';
 const KEY_ACTIVE_PROJECT = 'latex-studio:active-project-id';
 
+const DEFAULT_API_URL = 'https://latex-studio-backend-vkuv.onrender.com';
+const DEFAULT_GH_OWNER = 'nghothiennhan';
+const DEFAULT_GH_REPO = 'latex-studio';
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -74,16 +78,28 @@ export function loadBackendSettings(): BackendSettings {
     stored = {};
   }
 
+  // Upgrade legacy localhost default automatically when a real cloud URL is baked in
+  const storedUrl =
+    stored.apiUrl && stored.apiUrl !== 'http://localhost:7860' ? stored.apiUrl : '';
+
   return {
-    apiUrl: (queryApi || stored.apiUrl || envApi || 'http://localhost:7860').replace(/\/+$/, ''),
+    mode: stored.mode === 'github-actions' ? 'github-actions' : 'docker',
+    apiUrl: (queryApi || storedUrl || envApi || DEFAULT_API_URL).replace(/\/+$/, ''),
     apiKey: stored.apiKey || '',
+    githubOwner: stored.githubOwner || DEFAULT_GH_OWNER,
+    githubRepo: stored.githubRepo || DEFAULT_GH_REPO,
+    githubToken: stored.githubToken || '',
   };
 }
 
 export function saveBackendSettings(settings: BackendSettings): void {
   const cleaned: BackendSettings = {
+    mode: settings.mode === 'github-actions' ? 'github-actions' : 'docker',
     apiUrl: settings.apiUrl.trim().replace(/\/+$/, ''),
     apiKey: settings.apiKey.trim(),
+    githubOwner: settings.githubOwner.trim() || DEFAULT_GH_OWNER,
+    githubRepo: settings.githubRepo.trim() || DEFAULT_GH_REPO,
+    githubToken: settings.githubToken.trim(),
   };
   localStorage.setItem(KEY_BACKEND, JSON.stringify(cleaned));
 }

@@ -1,0 +1,132 @@
+name: Remote Compile LaTeX (Cloud 16GB RAM)
+
+run-name: "Compile ${{ inputs.job_id }} (${{ inputs.engine }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: 'Unique compile job ID'
+        required: true
+        type: string
+      engine:
+        description: 'LaTeX engine'
+        required: true
+        default: 'xelatex'
+        type: choice
+        options:
+          - xelatex
+          - lualatex
+          - pdflatex
+      main_file:
+        description: 'Main .tex file path'
+        required: true
+        default: 'main.tex'
+        type: string
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate inputs
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          ENGINE: ${{ inputs.engine }}
+          MAIN_FILE: ${{ inputs.main_file }}
+        run: |
+          if ! [[ "$JOB_ID" =~ ^[a-zA-Z0-9_-]{4,64}$ ]]; then
+            echo "Invalid job_id format"
+            exit 1
+          fi
+          if ! [[ "$ENGINE" =~ ^(xelatex|lualatex|pdflatex)$ ]]; then
+            echo "Invalid engine"
+            exit 1
+          fi
+
+      - name: Checkout compile-queue branch
+        uses: actions/checkout@v4
+        with:
+          ref: compile-queue
+          fetch-depth: 1
+
+      - name: Compile project inside hardened Docker TeX Live backend
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          ENGINE: ${{ inputs.engine }}
+          MAIN_FILE: ${{ inputs.main_file }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/latex-studio-backend:latest
+        run: |
+          INPUT_ZIP="jobs/${JOB_ID}/input.zip"
+          if [ ! -f "$INPUT_ZIP" ]; then
+            echo "Missing input archive: $INPUT_ZIP"
+            exit 1
+          fi
+
+          IMAGE_LOWER="${IMAGE,,}"
+          docker run -d --name latex-cloud --rm \
+            -p 127.0.0.1:7860:7860 \
+            -e COMPILE_TIMEOUT_MS=120000 \
+            -e MAX_TOTAL_BYTES=52428800 \
+            "$IMAGE_LOWER"
+          trap "docker stop latex-cloud || true" EXIT
+
+          # Wait for backend health
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:7860/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          # Submit multi-file .zip archive and capture JSON response (includes pdfBase64 + diagnostics)
+          curl -sS -X POST "http://127.0.0.1:7860/api/compile" \
+            -F "archive=@${INPUT_ZIP}" \
+            -F "engine=${ENGINE}" \
+            -F "mainFile=${MAIN_FILE}" \
+            -o "jobs/${JOB_ID}/result.json"
+
+          if [ ! -s "jobs/${JOB_ID}/result.json" ]; then
+            echo '{"success":false,"error":"Backend did not return a compile response.","errors":[],"warnings":[],"diagnostics":[],"rawLog":""}' > "jobs/${JOB_ID}/result.json"
+          fi
+
+      - name: Commit result and prune old queue jobs
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Remove input.zip to keep branch small
+          rm -f "jobs/${JOB_ID}/input.zip"
+
+          # Prune jobs older than 60 minutes (except current job)
+          if [ -d jobs ]; then
+            for dir in jobs/*; do
+              [ -d "$dir" ] || continue
+              base="$(basename "$dir")"
+              if [ "$base" = "$JOB_ID" ]; then
+                continue
+              fi
+              last_ts="$(git log -1 --format=%ct -- "$dir" 2>/dev/null || echo 0)"
+              now_ts="$(date +%s)"
+              if [ "$last_ts" -gt 0 ] && [ $((now_ts - last_ts)) -gt 3600 ]; then
+                rm -rf "$dir"
+              fi
+            done
+          fi
+
+          git add -A
+          git commit -m "Result for compile job ${JOB_ID}" || exit 0
+
+          for attempt in 1 2 3 4; do
+            if git push origin compile-queue; then
+              exit 0
+            fi
+            git pull --rebase origin compile-queue
+          done
+          exit 1

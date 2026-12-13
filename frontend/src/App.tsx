@@ -69,6 +69,7 @@ export default function App() {
   const [checkingHealth, setCheckingHealth] = useState(false);
 
   const [isCompiling, setIsCompiling] = useState(false);
+  const [compileStatusText, setCompileStatusText] = useState('');
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
   const [partialPdf, setPartialPdf] = useState(false);
   const [compileError, setCompileError] = useState<string | null>(null);
@@ -397,10 +398,15 @@ export default function App() {
     if (!project || isCompilingRef.current) return;
 
     setIsCompiling(true);
+    setCompileStatusText('');
     setCompileError(null);
 
     try {
-      const res = await compileProjectRemote(backendSettingsRef.current, project);
+      const res = await compileProjectRemote(
+        backendSettingsRef.current,
+        project,
+        (status) => setCompileStatusText(status),
+      );
       setErrors(res.errors || []);
       setWarnings(res.warnings || []);
       setRawLog(res.rawLog || '');
@@ -557,7 +563,15 @@ export default function App() {
             />
             <Server size={15} />
             <span className="hide-sm">
-              {health?.ready ? 'Backend OK' : 'Cài đặt Backend'}
+              {backendSettings.mode === 'github-actions'
+                ? health?.ready
+                  ? 'Actions 16GB'
+                  : 'Cài đặt Actions'
+                : health?.ready
+                  ? 'Render OK'
+                  : checkingHealth
+                    ? 'Đang đánh thức...'
+                    : 'Cài đặt Backend'}
             </span>
           </button>
 
@@ -646,6 +660,7 @@ export default function App() {
             <PdfPreview
               pdfBase64={pdfBase64}
               isCompiling={isCompiling}
+              compileStatusText={compileStatusText}
               compileError={compileError}
               partialPdf={partialPdf}
               projectName={activeProject.name}

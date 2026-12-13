@@ -1,87 +1,62 @@
 # LaTeX Studio — Web IDE Biên Dịch LaTeX Nhiều File
 
-Ứng dụng web soạn thảo và biên dịch **LaTeX nhiều file** (mô hình giống Overleaf mini):
-- **Frontend (`frontend/`)**: Web IDE lưu trữ miễn phí trên **GitHub Pages** (`https://nghothiennhan.github.io/latex-studio/`).
-- **Backend (`backend/`)**: Máy chủ **Docker + TeX Live** biên dịch tức thì hỗ trợ **XeLaTeX**, **LuaLaTeX**, **pdfLaTeX**, `latexmk`, **BibTeX/Biber**, **TikZ**, `tcolorbox`, và đầy đủ **font tiếng Việt** (`Noto Serif`, `Noto Sans`, `DejaVu`, `TeX Gyre`).
+Ứng dụng web soạn thảo và biên dịch **LaTeX nhiều file** (mô hình Overleaf mini) kết hợp **2 chế độ biên dịch miễn phí**:
+- **Frontend (`frontend/`)**: Web IDE trên **GitHub Pages** → https://nghothiennhan.github.io/latex-studio/
+- **Chế độ 1 (Mặc định — Nhanh, không cần đăng nhập):** Backend Docker TeX Live miễn phí trên **Render (Singapore)** → `https://latex-studio-backend-vkuv.onrender.com`
+- **Chế độ 2 (Dự phòng — 16 GB RAM, 4 vCPU):** Biên dịch trực tiếp bằng **GitHub Actions** (`remote-compile.yml`) ngay trên repo GitHub cho các luận văn/tài liệu cực nặng, TikZ phức tạp hoặc LuaLaTeX.
 
 ---
 
 ## Tính năng nổi bật
 
 - **Quản lý dự án nhiều file & thư mục lồng nhau**: Tạo/sửa/xóa file và thư mục, đổi tên đường dẫn, chọn file gốc biên dịch (`main.tex`), kéo thả nhiều file (`.tex`, `.sty`, `.cls`, `.bib`, hình ảnh `.png`/`.jpg`/`.svg`) hoặc nhập/xuất toàn bộ dự án dạng **`.zip`**.
-- **Lưu trữ tự động trên trình duyệt (IndexedDB)**: Hỗ trợ lưu nhiều dự án cùng tệp nhị phân/hình ảnh dung lượng lớn.
-- **Bộ mẫu nhiều file tiếng Việt tích hợp sẵn**:
+- **Lưu trữ tự động trên trình duyệt (IndexedDB)**: Hỗ trợ lưu nhiều dự án cùng hình ảnh/tệp nhị phân dung lượng lớn.
+- **3 bộ mẫu nhiều file tiếng Việt tích hợp sẵn**:
   1. Báo cáo / Luận văn Tiếng Việt (`XeLaTeX` + `styles/preamble.tex` + `chapters/*.tex` + `references.bib` + TikZ).
   2. Đề thi & Lời giải Toán (`XeLaTeX` + gói tùy biến `styles/exam.sty`).
   3. Bài báo khoa học chuẩn `pdfLaTeX`.
-- **Trình soạn thảo CodeMirror 6 + Xem PDF PDF.js**: Tô sáng cú pháp LaTeX, phím tắt `Ctrl + Enter` / `Ctrl + S` biên dịch nhanh, thanh chèn snippet, chế độ Sáng/Tối, bấm vào dòng lỗi trong **Lỗi & Nhật ký** sẽ tự động mở đúng tệp con và nhảy tới dòng bị lỗi.
+- **Trình soạn thảo CodeMirror 6 + Xem PDF PDF.js**: Tô sáng cú pháp LaTeX, phím tắt `Ctrl + Enter` / `Ctrl + S` biên dịch nhanh, thanh snippet, Sáng/Tối, bấm vào lỗi trong **Lỗi & Nhật ký** sẽ mở đúng tệp con và nhảy thẳng tới dòng lỗi.
 - **Bảo mật biên dịch nhiều lớp**:
-  - Khóa cứng `shell_escape = f`, `openin_any = p`, `openout_any = p` qua `backend/security/texmf.cnf` và cờ `-norc -no-shell-escape`.
-  - Chặn path traversal (`../`), zip-slip, symbolic link và các file cấu hình nguy hiểm (`.latexmkrc`, `texmf.cnf`).
-  - Giới hạn số lượng file, dung lượng tải lên, thời gian biên dịch, hàng đợi đồng thời và chạy bằng user không có quyền root (`UID 1000`).
+  - Khóa cứng `shell_escape = f`, `openin_any = p`, `openout_any = p` qua `backend/security/texmf.cnf` và `-norc -no-shell-escape`.
+  - Chặn path traversal (`../`), zip-slip, symbolic link và file cấu hình nguy hiểm (`.latexmkrc`, `texmf.cnf`).
+  - Giới hạn số file, dung lượng tải lên, thời gian biên dịch, hàng đợi đồng thời và chạy bằng user non-root (`UID 1000`).
 
 ---
 
-## Kiến trúc hệ thống
+## Kiến trúc hệ thống (Song song 2 chế độ)
 
 ```
-┌──────────────────────────────────────────────┐
-│  Frontend (GitHub Pages - React + Vite)      │
-│  FileTree • CodeMirror 6 • PDF.js • JSZip    │
-└──────────────────────┬───────────────────────┘
-                       │ POST /api/compile (JSON / .zip)
-                       ▼
-┌──────────────────────────────────────────────┐
-│  Backend (Docker + Node.js + TeX Live)       │
-│  latexmk (XeLaTeX / LuaLaTeX / pdfLaTeX)     │
-│  Sandbox /tmp • no-shell-escape • Log Parser │
-└──────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────┐
+│  Frontend (GitHub Pages - React + Vite + CodeMirror + PDF)│
+└──────────────┬─────────────────────────────┬──────────────┘
+               │ (1) Mặc định (Nhanh)        │ (2) Dự phòng (16 GB RAM)
+               ▼                             ▼
+┌─────────────────────────────┐ ┌──────────────────────────────┐
+│ Render Free Docker Backend  │ │ GitHub Actions Cloud Runner  │
+│ (Singapore • 512 MB RAM)    │ │ (4 vCPU • 16 GB RAM • Free)  │
+│ ghcr.io/.../backend:latest  │ │ .github/workflows/           │
+│ XeLaTeX / LuaLaTeX / pdfTeX │ │ remote-compile.yml           │
+└─────────────────────────────┘ └──────────────────────────────┘
 ```
 
 ---
 
-## Triển khai Backend Docker miễn phí (Khuyên dùng Hugging Face Spaces)
+## Chuyển đổi giữa 2 chế độ biên dịch
 
-GitHub Actions sẽ tự động kiểm thử E2E và xuất bản Docker image lên GitHub Container Registry tại:
-`ghcr.io/nghothiennhan/latex-studio-backend:latest`
+1. **Chế độ mặc định (Render Free — Không cần cấu hình thêm):**
+   - Mở https://nghothiennhan.github.io/latex-studio/ → bấm **Biên dịch** (`Ctrl + Enter`).
+   - *Lưu ý:* Render Free sẽ tự ngủ sau 15 phút không sử dụng; lần bấm đầu tiên có thể mất ~30–50 giây để đánh thức server, các lần tiếp theo chỉ mất vài giây.
+2. **Chế độ dự phòng GitHub Actions (16 GB RAM — cho tài liệu lớn / LuaLaTeX):**
+   - Mở **Cài đặt Backend** trên trang web → chọn **GitHub Actions Cloud (16 GB RAM)**.
+   - Tạo 1 [Fine-grained Personal Access Token](https://github.com/settings/personal-access-tokens/new) chọn riêng repo `nghothiennhan/latex-studio`, cấp quyền **Actions: Read and write** và **Contents: Read and write**, rồi dán vào ô Token (chỉ lưu cục bộ trong trình duyệt của bạn).
 
-*(Lưu ý: vào trang **Packages** trên GitHub của bạn để đảm bảo package `latex-studio-backend` ở chế độ **Public** nếu muốn Hugging Face Spaces kéo trực tiếp không cần mật khẩu).*
+---
 
-### Cách 1: Hugging Face Spaces (Miễn phí 16 GB RAM, 2 vCPU)
-1. Truy cập https://huggingface.co/new-space → chọn **Space SDK: Docker (Blank)** → gói **CPU Basic (Free)**.
-2. Tải lên 2 file trong thư mục [`deploy/huggingface/`](./deploy/huggingface/): `README.md` và `Dockerfile`.
-3. Chờ Space báo **Running**, copy URL dạng `https://<ten-ban>-<ten-space>.hf.space`.
-4. Dán URL đó vào nút **Cài đặt Backend** trên web LaTeX Studio (hoặc thêm vào **Settings → Secrets and variables → Actions → Variables** của repo với tên `BACKEND_API_URL` để trang GitHub Pages tự động kết nối cho mọi người dùng!).
+## Tự chạy bằng Docker cục bộ / VPS
 
-### Cách 2: Chạy bằng Docker trên máy cá nhân hoặc VPS
 ```bash
 git clone https://github.com/nghothiennhan/latex-studio.git
 cd latex-studio
 docker compose up -d --build
 ```
-Backend sẽ chạy tại `http://localhost:7860` (kiểm tra tại `http://localhost:7860/api/health`).
-
----
-
-## Phát triển cục bộ (Development)
-
-```bash
-# Chạy Frontend
-cd frontend
-npm install
-npm run dev
-
-# Chạy Backend (và unit tests)
-cd ../backend
-npm install
-npm test
-npm start
-```
-
-## API Backend
-
-| Endpoint | Phương thức | Mô tả |
-| --- | --- | --- |
-| `/api/health` | `GET` | Kiểm tra trạng thái máy chủ, danh sách engine (`xelatex`, `lualatex`, `pdflatex`) và giới hạn |
-| `/api/compile` | `POST` (`application/json`) | Nhận `{ mainFile, engine, files: [{ path, content, encoding }] }` → trả JSON chứa `pdfBase64`, `errors`, `warnings`, `rawLog` |
-| `/api/compile` | `POST` (`multipart/form-data`) | Nhận file `.zip` (`archive`), `mainFile`, `engine` (thêm `?format=pdf` để nhận trực tiếp file PDF nhị phân) |
+Backend sẽ chạy tại `http://localhost:7860` (`GET /api/health`, `POST /api/compile`).
